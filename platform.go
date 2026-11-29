@@ -339,6 +339,133 @@ func (s *PlatformService) GetConnectionRuntime(ctx context.Context, connectionID
 	return result, nil
 }
 
+// CreateConnectionRuntimeRequest creates a runtime for a connection's end user
+// (plt_ auth). Preset defaults to "medium" on the server.
+type CreateConnectionRuntimeRequest struct {
+	Name            string                 `json:"name"`
+	AgentID         string                 `json:"agent_id,omitempty"`
+	Template        string                 `json:"template,omitempty"`
+	Preset          string                 `json:"preset,omitempty"`
+	EnvPublic       map[string]interface{} `json:"env_public,omitempty"`
+	IdleTimeoutSecs *int                   `json:"idle_timeout_secs,omitempty"`
+	ExposeHTTP      *bool                  `json:"expose_http,omitempty"`
+	Slug            string                 `json:"slug,omitempty"`
+	InboundAuth     string                 `json:"inbound_auth,omitempty"`
+	StartupCommand  string                 `json:"startup_command,omitempty"`
+	// KeepWarm keeps one instance alive while the runtime is running. Needs a
+	// preset with at least 1 vCPU.
+	KeepWarm *bool `json:"keep_warm,omitempty"`
+	// PersistentVolume mounts a folder at /data that survives restarts and
+	// image updates. Needs a paid plan and a preset with at least 1 vCPU.
+	PersistentVolume *bool `json:"persistent_volume,omitempty"`
+}
+
+// UpdateConnectionRuntimeRequest is the body of a PATCH on a connection's
+// runtime. Every field is optional. The image, source repo and shell settings
+// are not here: those belong to the end user. KeepWarm and PersistentVolume
+// apply from the next start.
+type UpdateConnectionRuntimeRequest struct {
+	Name             *string                `json:"name,omitempty"`
+	EnvPublic        map[string]interface{} `json:"env_public,omitempty"`
+	IdleTimeoutSecs  *int                   `json:"idle_timeout_secs,omitempty"`
+	StartupCommand   *string                `json:"startup_command,omitempty"`
+	ExposeHTTP       *bool                  `json:"expose_http,omitempty"`
+	Slug             *string                `json:"slug,omitempty"`
+	InboundAuth      *string                `json:"inbound_auth,omitempty"`
+	KeepWarm         *bool                  `json:"keep_warm,omitempty"`
+	PersistentVolume *bool                  `json:"persistent_volume,omitempty"`
+}
+
+// RuntimeLogEntry is one sanitized log line from a runtime.
+type RuntimeLogEntry struct {
+	Timestamp string `json:"timestamp,omitempty"`
+	Message   string `json:"message"`
+}
+
+// RuntimeLogsResponse is the response from reading a runtime's logs.
+type RuntimeLogsResponse struct {
+	Entries []RuntimeLogEntry `json:"entries"`
+}
+
+func connectionRuntimePath(connectionID, runtimeID string) string {
+	return fmt.Sprintf("/v1/platform/connections/%s/runtimes/%s", connectionID, runtimeID)
+}
+
+// CreateConnectionRuntime creates a runtime in a connection's end-user org (plt_ auth).
+func (s *PlatformService) CreateConnectionRuntime(ctx context.Context, connectionID string, req CreateConnectionRuntimeRequest) (*Runtime, error) {
+	var result Runtime
+	err := s.client.doJSON(ctx, "POST", fmt.Sprintf("/v1/platform/connections/%s/runtimes", connectionID), req, &result)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// StartConnectionRuntime starts a stopped or failed runtime on a connection
+// (plt_ auth). The server answers 202 while the runtime is still starting.
+func (s *PlatformService) StartConnectionRuntime(ctx context.Context, connectionID, runtimeID string) (*Runtime, error) {
+	var result Runtime
+	err := s.client.doJSON(ctx, "POST", connectionRuntimePath(connectionID, runtimeID)+"/start", nil, &result)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// StopConnectionRuntime stops a runtime on a connection (plt_ auth).
+func (s *PlatformService) StopConnectionRuntime(ctx context.Context, connectionID, runtimeID string) (*Runtime, error) {
+	var result Runtime
+	err := s.client.doJSON(ctx, "POST", connectionRuntimePath(connectionID, runtimeID)+"/stop", nil, &result)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// RestartConnectionRuntime restarts a runtime on a connection (plt_ auth).
+func (s *PlatformService) RestartConnectionRuntime(ctx context.Context, connectionID, runtimeID string) (*Runtime, error) {
+	var result Runtime
+	err := s.client.doJSON(ctx, "POST", connectionRuntimePath(connectionID, runtimeID)+"/restart", nil, &result)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateConnectionRuntime changes the app-editable settings of a runtime on a
+// connection (plt_ auth).
+func (s *PlatformService) UpdateConnectionRuntime(ctx context.Context, connectionID, runtimeID string, req UpdateConnectionRuntimeRequest) (*Runtime, error) {
+	var result Runtime
+	err := s.client.doJSON(ctx, "PATCH", connectionRuntimePath(connectionID, runtimeID), req, &result)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// GetConnectionRuntimeLogs reads a runtime's recent log lines (plt_ auth).
+// tail limits the number of lines; pass 0 for the server default. Every read
+// is audited in the end user's org.
+func (s *PlatformService) GetConnectionRuntimeLogs(ctx context.Context, connectionID, runtimeID string, tail int) (*RuntimeLogsResponse, error) {
+	path := connectionRuntimePath(connectionID, runtimeID) + "/logs"
+	if tail > 0 {
+		q := url.Values{}
+		q.Set("tail", strconv.Itoa(tail))
+		path += "?" + q.Encode()
+	}
+	var result RuntimeLogsResponse
+	err := s.client.doJSON(ctx, "GET", path, nil, &result)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// DeleteConnectionRuntime deletes a runtime on a connection (plt_ auth).
+func (s *PlatformService) DeleteConnectionRuntime(ctx context.Context, connectionID, runtimeID string) error {
+	return s.client.doJSON(ctx, "DELETE", connectionRuntimePath(connectionID, runtimeID), nil, nil)
+}
+
 // ConnectionPasskeyEnrollBegin starts WebAuthn registration for a connected end-user (plt_ auth).
 func (s *PlatformService) ConnectionPasskeyEnrollBegin(ctx context.Context, connectionID string) (map[string]interface{}, error) {
 	var result map[string]interface{}

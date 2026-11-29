@@ -218,6 +218,29 @@ _, _ = client.Platform.GetConnectionRuntime(ctx, connectionID, runtimeID)
 _, _ = client.Platform.ConnectionPasskeyEnrollBegin(ctx, connectionID)
 ```
 
+**Connection runtimes (v0.61+).** An app can run the full lifecycle of a runtime it created for a connection. Each call returns 404 unless the runtime is listed on the connection and lives in the end user's org.
+
+```go
+keepWarm := true
+rt, _ := client.Platform.CreateConnectionRuntime(ctx, connectionID, oneclaw.CreateConnectionRuntimeRequest{
+    Name:     "assistant",
+    Preset:   "medium",
+    KeepWarm: &keepWarm,
+})
+_, _ = client.Platform.StopConnectionRuntime(ctx, connectionID, rt.ID)
+_, _ = client.Platform.StartConnectionRuntime(ctx, connectionID, rt.ID)   // 202 while starting
+_, _ = client.Platform.RestartConnectionRuntime(ctx, connectionID, rt.ID)
+
+name := "assistant-v2"
+_, _ = client.Platform.UpdateConnectionRuntime(ctx, connectionID, rt.ID, oneclaw.UpdateConnectionRuntimeRequest{
+    Name: &name,
+})
+logs, _ := client.Platform.GetConnectionRuntimeLogs(ctx, connectionID, rt.ID, 100) // 0 = server default
+_ = client.Platform.DeleteConnectionRuntime(ctx, connectionID, rt.ID)
+```
+
+The app can change the name, `env_public`, idle timeout, startup command, HTTP exposure, slug, inbound auth, keep warm and persistent volume. The image, source repo and shell settings stay with the end user. Every log read is audited in the end user's org.
+
 **v0.59.4 connection endpoints** (`portfolio`, `pending-approvals` create, connection-scoped `automations`/`memory`, `inspect-content`) are in the OpenAPI spec and TypeScript/Python SDKs; Go client methods are pending — call the REST API directly until the next Go SDK release.
 
 ## DPoP (Proof-of-Possession)
@@ -288,16 +311,23 @@ _ = client.Memory.Clear(ctx, agentID)
 
 ```go
 // Deploy a runtime
+keepWarm, volume := true, true
 runtime, _ := client.Runtimes.Create(ctx, oneclaw.CreateRuntimeParams{
-    AgentID: agentID,
-    Name:    "my-agent",
-    Image:   "ghcr.io/my-org/agent:latest",
-    Env:     map[string]string{"MODEL": "gpt-4"},
+    AgentID:          agentID,
+    Name:             "my-agent",
+    Image:            "ghcr.io/my-org/agent:latest",
+    Preset:           "medium",
+    EnvPublic:        map[string]string{"MODEL": "gpt-4"},
+    KeepWarm:         &keepWarm, // one instance stays alive between requests
+    PersistentVolume: &volume,   // files under /data survive restarts and image updates
 })
 
-// Restart
-_ = client.Runtimes.Restart(ctx, runtime.ID)
+// Stop and start
+_, _ = client.Runtimes.Stop(ctx, runtime.ID)
+_, _ = client.Runtimes.Start(ctx, runtime.ID)
 ```
+
+`KeepWarm` and `PersistentVolume` need a preset with at least 1 vCPU (medium or larger). `PersistentVolume` also needs a paid plan. Changing either on an existing runtime takes effect at the next start. The volume is backed by object storage: good for files, caches and small databases, but it is not a block device, so expect slow random writes and no file locking guarantees. Turning it off keeps the files until the runtime is deleted.
 
 ## Discovery
 

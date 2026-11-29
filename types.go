@@ -1029,6 +1029,8 @@ type Runtime struct {
 	PublicURL              string            `json:"public_url,omitempty"`
 	HTTPPort               *int              `json:"http_port,omitempty"`
 	InboundAuth            string            `json:"inbound_auth,omitempty"`
+	KeepWarm               bool              `json:"keep_warm"`
+	PersistentVolume       bool              `json:"persistent_volume"`
 	ShellAccessEnabled     bool              `json:"shell_access_enabled"`
 	ShellAuthPolicy        string            `json:"shell_auth_policy,omitempty"`
 	ShellMaxSessionMinutes int               `json:"shell_max_session_minutes,omitempty"`
@@ -1055,6 +1057,13 @@ type CreateRuntimeParams struct {
 	HTTPPort               *int              `json:"http_port,omitempty"`
 	Slug                   string            `json:"slug,omitempty"`
 	InboundAuth            string            `json:"inbound_auth,omitempty"`
+	// KeepWarm keeps one instance alive while the runtime is running (no scale
+	// to zero between requests). Needs a preset with at least 1 vCPU.
+	KeepWarm               *bool             `json:"keep_warm,omitempty"`
+	// PersistentVolume mounts a folder at /data that survives restarts,
+	// redeploys and image updates. Needs a paid plan and a preset with at
+	// least 1 vCPU.
+	PersistentVolume       *bool             `json:"persistent_volume,omitempty"`
 	ShellAccessEnabled     *bool             `json:"shell_access_enabled,omitempty"`
 	ShellAuthPolicy        string            `json:"shell_auth_policy,omitempty"`
 	ShellMaxSessionMinutes *int              `json:"shell_max_session_minutes,omitempty"`
@@ -1070,6 +1079,9 @@ type UpdateRuntimeParams struct {
 	HTTPPort               *int              `json:"http_port,omitempty"`
 	Slug                   *string           `json:"slug,omitempty"`
 	InboundAuth            *string           `json:"inbound_auth,omitempty"`
+	// KeepWarm and PersistentVolume apply from the next start.
+	KeepWarm               *bool             `json:"keep_warm,omitempty"`
+	PersistentVolume       *bool             `json:"persistent_volume,omitempty"`
 	ShellAccessEnabled     *bool             `json:"shell_access_enabled,omitempty"`
 	ShellAuthPolicy        *string           `json:"shell_auth_policy,omitempty"`
 	ShellMaxSessionMinutes *int              `json:"shell_max_session_minutes,omitempty"`
