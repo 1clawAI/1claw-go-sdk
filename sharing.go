@@ -11,11 +11,11 @@ func (s *SharingService) Create(ctx context.Context, secretID string, req Create
 		return nil, err
 	}
 	apiReq := createShareParamsToAPI(req)
-	resp, _, err := s.client.api.SharingAPI.CreateShare(authCtx, secretID).
+	resp, httpResp, err := s.client.api.SharingAPI.CreateShare(authCtx, secretID).
 		CreateShareRequest(apiReq).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	sh := shareFromAPI(resp)
 	return &sh, nil
@@ -27,9 +27,9 @@ func (s *SharingService) ListOutbound(ctx context.Context) (*ShareList, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.SharingAPI.ListOutboundShares(authCtx).Execute()
+	resp, httpResp, err := s.client.api.SharingAPI.ListOutboundShares(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return shareListFromAPI(resp), nil
 }
@@ -40,9 +40,9 @@ func (s *SharingService) ListInbound(ctx context.Context) (*ShareList, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.SharingAPI.ListInboundShares(authCtx).Execute()
+	resp, httpResp, err := s.client.api.SharingAPI.ListInboundShares(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return shareListFromAPI(resp), nil
 }
@@ -53,6 +53,6 @@ func (s *SharingService) Revoke(ctx context.Context, shareID string) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.SharingAPI.RevokeShare(authCtx, shareID).Execute()
-	return wrapAPIError(err)
+	httpResp, err := s.client.api.SharingAPI.RevokeShare(authCtx, shareID).Execute()
+	return wrapAPIError(err, httpResp)
 }

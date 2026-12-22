@@ -253,7 +253,7 @@ func (c *Client) doJSONPublic(ctx context.Context, method, path string, body any
 		return err
 	}
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, string(data))
+		return newAPIError(resp.StatusCode, data)
 	}
 	if result != nil && len(data) > 0 {
 		return json.Unmarshal(data, result)
@@ -307,7 +307,7 @@ func (c *Client) doJSONWithHeaders(ctx context.Context, method, path string, bod
 		return err
 	}
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, string(data))
+		return newAPIError(resp.StatusCode, data)
 	}
 	if result != nil && len(data) > 0 {
 		return json.Unmarshal(data, result)

@@ -8,11 +8,11 @@ import (
 
 // APIKeyToken exchanges a user API key for a JWT. Use when you need to obtain a token manually.
 func (s *AuthService) APIKeyToken(ctx context.Context, apiKey string) (*Token, error) {
-	resp, _, err := s.client.api.AuthenticationAPI.ApiKeyToken(ctx).
+	resp, httpResp, err := s.client.api.AuthenticationAPI.ApiKeyToken(ctx).
 		UserApiKeyTokenRequest(openapi.UserApiKeyTokenRequest{ApiKey: apiKey}).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return tokenFromAPI(resp), nil
 }
@@ -23,22 +23,22 @@ func (s *AuthService) AgentToken(ctx context.Context, agentID, apiKey string) (*
 	if agentID != "" {
 		req.SetAgentId(agentID)
 	}
-	resp, _, err := s.client.api.AuthenticationAPI.AgentToken(ctx).
+	resp, httpResp, err := s.client.api.AuthenticationAPI.AgentToken(ctx).
 		AgentTokenRequest(*req).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return tokenFromAPI(resp), nil
 }
 
 // Login authenticates with email and password.
 func (s *AuthService) Login(ctx context.Context, email, password string) (*LoginResult, error) {
-	resp, _, err := s.client.api.AuthenticationAPI.Login(ctx).
+	resp, httpResp, err := s.client.api.AuthenticationAPI.Login(ctx).
 		LoginRequest(openapi.LoginRequest{Email: email, Password: password}).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return loginResultFromAPI(resp), nil
 }
@@ -49,9 +49,9 @@ func (s *AuthService) Me(ctx context.Context) (*UserProfile, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.AuthenticationAPI.GetMe(authCtx).Execute()
+	resp, httpResp, err := s.client.api.AuthenticationAPI.GetMe(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return userProfileFromAPI(resp), nil
 }
