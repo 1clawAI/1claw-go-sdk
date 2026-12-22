@@ -1,6 +1,7 @@
 package oneclaw
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
@@ -26,19 +27,33 @@ func (r *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		resp, err = r.inner.RoundTrip(req)
 		if err != nil {
 			if isIdempotent && isRetryableErr(err) && i < r.maxRetries {
-				time.Sleep(time.Duration(i+1) * 100 * time.Millisecond)
+				if ctxErr := pause(req.Context(), i); ctxErr != nil {
+					return nil, ctxErr
+				}
 				continue
 			}
 			return resp, err
 		}
 		if isIdempotent && resp.StatusCode >= 500 && resp.StatusCode < 600 && i < r.maxRetries {
 			resp.Body.Close()
-			time.Sleep(time.Duration(i+1) * 100 * time.Millisecond)
+			if ctxErr := pause(req.Context(), i); ctxErr != nil {
+				return nil, ctxErr
+			}
 			continue
 		}
 		return resp, nil
 	}
 	return resp, err
+}
+
+// pause waits before the next attempt, unless the request's context ends first.
+func pause(ctx context.Context, attempt int) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(time.Duration(attempt+1) * 100 * time.Millisecond):
+		return nil
+	}
 }
 
 func isRetryableErr(err error) bool {

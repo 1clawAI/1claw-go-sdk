@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testClient(t *testing.T, handler http.HandlerFunc, opts ...Option) *Client {
@@ -105,6 +106,21 @@ func TestQueryValuesAreEscaped(t *testing.T) {
 	client.Treasury.ListProposals(ctx, "t1", &odd)
 	if got.Get("status") != odd {
 		t.Errorf("proposals query = %v", got)
+	}
+}
+
+func TestRetryPauseStopsWhenTheContextIsDone(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	attempts := 0
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		attempts++
+		w.WriteHeader(http.StatusInternalServerError)
+		time.AfterFunc(20*time.Millisecond, cancel)
+	})
+	start := time.Now()
+	_, err := client.Cards.List(ctx)
+	if !errors.Is(err, context.Canceled) || attempts != 1 || time.Since(start) > 90*time.Millisecond {
+		t.Errorf("err = %v after %d attempts and %v", err, attempts, time.Since(start))
 	}
 }
 
