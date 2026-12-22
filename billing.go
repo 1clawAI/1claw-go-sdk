@@ -10,9 +10,9 @@ func (s *BillingService) Subscription(ctx context.Context) (*Subscription, error
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.BillingAPI.BillingSubscription(authCtx).Execute()
+	resp, httpResp, err := s.client.api.BillingAPI.BillingSubscription(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return subscriptionFromAPI(resp), nil
 }
@@ -23,9 +23,9 @@ func (s *BillingService) CreditBalance(ctx context.Context) (*CreditBalance, err
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.BillingAPI.BillingCreditBalance(authCtx).Execute()
+	resp, httpResp, err := s.client.api.BillingAPI.BillingCreditBalance(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return creditBalanceFromAPI(resp), nil
 }

@@ -16,11 +16,11 @@ func (s *APIKeysService) Create(ctx context.Context, name string, scopes []strin
 	if len(scopes) > 0 {
 		req.Scopes = scopes
 	}
-	resp, _, err := s.client.api.APIKeysAPI.CreateApiKey(authCtx).
+	resp, httpResp, err := s.client.api.APIKeysAPI.CreateApiKey(authCtx).
 		CreateApiKeyRequest(req).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return apiKeyCreatedFromAPI(resp), nil
 }
@@ -31,9 +31,9 @@ func (s *APIKeysService) List(ctx context.Context) (*APIKeyList, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.APIKeysAPI.ListApiKeys(authCtx).Execute()
+	resp, httpResp, err := s.client.api.APIKeysAPI.ListApiKeys(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return apiKeyListFromAPI(resp), nil
 }
@@ -44,6 +44,6 @@ func (s *APIKeysService) Revoke(ctx context.Context, keyID string) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.APIKeysAPI.RevokeApiKey(authCtx, keyID).Execute()
-	return wrapAPIError(err)
+	httpResp, err := s.client.api.APIKeysAPI.RevokeApiKey(authCtx, keyID).Execute()
+	return wrapAPIError(err, httpResp)
 }

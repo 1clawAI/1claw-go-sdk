@@ -16,11 +16,11 @@ func (s *SecretsService) Put(ctx context.Context, vaultID, path, value string, s
 	if secretType != "" {
 		req.Type = &secretType
 	}
-	resp, _, err := s.client.api.SecretsAPI.PutSecret(authCtx, vaultID, path).
+	resp, httpResp, err := s.client.api.SecretsAPI.PutSecret(authCtx, vaultID, path).
 		PutSecretRequest(req).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	sm := secretMetadataFromAPI(resp)
 	return &sm, nil
@@ -32,9 +32,9 @@ func (s *SecretsService) Get(ctx context.Context, vaultID, path string) (*Secret
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.SecretsAPI.GetSecret(authCtx, vaultID, path).Execute()
+	resp, httpResp, err := s.client.api.SecretsAPI.GetSecret(authCtx, vaultID, path).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return secretFromAPI(resp), nil
 }
@@ -45,8 +45,8 @@ func (s *SecretsService) Delete(ctx context.Context, vaultID, path string) error
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.SecretsAPI.DeleteSecret(authCtx, vaultID, path).Execute()
-	return wrapAPIError(err)
+	httpResp, err := s.client.api.SecretsAPI.DeleteSecret(authCtx, vaultID, path).Execute()
+	return wrapAPIError(err, httpResp)
 }
 
 // List lists secrets in a vault.
@@ -55,9 +55,9 @@ func (s *SecretsService) List(ctx context.Context, vaultID string) (*SecretList,
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.SecretsAPI.ListSecrets(authCtx, vaultID).Execute()
+	resp, httpResp, err := s.client.api.SecretsAPI.ListSecrets(authCtx, vaultID).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return secretListFromAPI(resp), nil
 }

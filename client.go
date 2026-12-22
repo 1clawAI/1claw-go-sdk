@@ -144,6 +144,8 @@ func New(opts ...Option) (*Client, error) {
 	}
 	if cfg.httpClient != nil {
 		httpClient.Timeout = cfg.httpClient.Timeout
+		httpClient.CheckRedirect = cfg.httpClient.CheckRedirect
+		httpClient.Jar = cfg.httpClient.Jar
 	}
 	openapiCfg.HTTPClient = httpClient
 	if cfg.userAgent != "" {
@@ -253,7 +255,7 @@ func (c *Client) doJSONPublic(ctx context.Context, method, path string, body any
 		return err
 	}
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, string(data))
+		return newAPIError(resp.StatusCode, data)
 	}
 	if result != nil && len(data) > 0 {
 		return json.Unmarshal(data, result)
@@ -307,7 +309,7 @@ func (c *Client) doJSONWithHeaders(ctx context.Context, method, path string, bod
 		return err
 	}
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, string(data))
+		return newAPIError(resp.StatusCode, data)
 	}
 	if result != nil && len(data) > 0 {
 		return json.Unmarshal(data, result)

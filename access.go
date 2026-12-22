@@ -11,11 +11,11 @@ func (s *AccessService) Create(ctx context.Context, vaultID string, req CreatePo
 		return nil, err
 	}
 	apiReq := createPolicyParamsToAPI(req)
-	resp, _, err := s.client.api.PoliciesAPI.CreatePolicy(authCtx, vaultID).
+	resp, httpResp, err := s.client.api.PoliciesAPI.CreatePolicy(authCtx, vaultID).
 		CreatePolicyRequest(apiReq).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	p := policyFromAPI(resp)
 	return &p, nil
@@ -27,9 +27,9 @@ func (s *AccessService) List(ctx context.Context, vaultID string) (*PolicyList, 
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.PoliciesAPI.ListPolicies(authCtx, vaultID).Execute()
+	resp, httpResp, err := s.client.api.PoliciesAPI.ListPolicies(authCtx, vaultID).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return policyListFromAPI(resp), nil
 }
@@ -41,11 +41,11 @@ func (s *AccessService) Update(ctx context.Context, vaultID, policyID string, re
 		return nil, err
 	}
 	apiReq := updatePolicyParamsToAPI(req)
-	resp, _, err := s.client.api.PoliciesAPI.UpdatePolicy(authCtx, vaultID, policyID).
+	resp, httpResp, err := s.client.api.PoliciesAPI.UpdatePolicy(authCtx, vaultID, policyID).
 		UpdatePolicyRequest(apiReq).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	p := policyFromAPI(resp)
 	return &p, nil
@@ -57,6 +57,6 @@ func (s *AccessService) Delete(ctx context.Context, vaultID, policyID string) er
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.PoliciesAPI.DeletePolicy(authCtx, vaultID, policyID).Execute()
-	return wrapAPIError(err)
+	httpResp, err := s.client.api.PoliciesAPI.DeletePolicy(authCtx, vaultID, policyID).Execute()
+	return wrapAPIError(err, httpResp)
 }
