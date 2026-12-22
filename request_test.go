@@ -64,7 +64,8 @@ func TestErrorStatusSurvivesAnUnexpectedBody(t *testing.T) {
 			client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", contentType)
 				w.WriteHeader(status)
-				w.Write([]byte(body))
+				// A test server: the client reads this, no browser does.
+				w.Write([]byte(body)) // nosemgrep
 			})
 			_, get := client.Secrets.Get(context.Background(), "v1", "a")
 			del := client.Secrets.Delete(context.Background(), "v1", "a")
