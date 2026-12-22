@@ -144,6 +144,8 @@ func New(opts ...Option) (*Client, error) {
 	}
 	if cfg.httpClient != nil {
 		httpClient.Timeout = cfg.httpClient.Timeout
+		httpClient.CheckRedirect = cfg.httpClient.CheckRedirect
+		httpClient.Jar = cfg.httpClient.Jar
 	}
 	openapiCfg.HTTPClient = httpClient
 	if cfg.userAgent != "" {

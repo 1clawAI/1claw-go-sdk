@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -124,3 +125,17 @@ func TestRetryPauseStopsWhenTheContextIsDone(t *testing.T) {
 	}
 }
 
+func TestWithHTTPClientKeepsRedirectPolicyAndCookieJar(t *testing.T) {
+	jar, _ := cookiejar.New(nil)
+	stop := errors.New("no redirects")
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/elsewhere", http.StatusFound)
+	}, WithHTTPClient(&http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return stop }}))
+
+	if _, err := client.Cards.List(context.Background()); !errors.Is(err, stop) {
+		t.Errorf("err = %v, want the redirect policy's", err)
+	}
+	if client.api.GetConfig().HTTPClient.Jar != jar {
+		t.Error("cookie jar was dropped")
+	}
+}
