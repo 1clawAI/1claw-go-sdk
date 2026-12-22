@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -82,6 +83,28 @@ func TestErrorKeepsABodyThatIsNotProblemJSON(t *testing.T) {
 	_, err := client.Cards.List(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "over_limit") || !strings.Contains(err.Error(), "403") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestQueryValuesAreEscaped(t *testing.T) {
+	var got url.Values
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.Query()
+		w.Write([]byte(`{}`))
+	})
+	ctx, odd := context.Background(), "a&b=c d#e"
+
+	client.PendingApprovals.List(ctx, ListPendingApprovalsParams{Status: odd, AgentID: odd, Limit: 5, Offset: 10})
+	if got.Get("status") != odd || got.Get("agent_id") != odd || got.Get("limit") != "5" || got.Get("offset") != "10" {
+		t.Errorf("pending approvals query = %v", got)
+	}
+	client.ContractAbis.List(ctx, odd)
+	if got.Get("chain") != odd {
+		t.Errorf("contract abis query = %v", got)
+	}
+	client.Treasury.ListProposals(ctx, "t1", &odd)
+	if got.Get("status") != odd {
+		t.Errorf("proposals query = %v", got)
 	}
 }
 

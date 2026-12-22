@@ -2,6 +2,7 @@ package oneclaw
 
 import (
 	"context"
+	"net/url"
 
 	"github.com/1clawAI/1claw-go-sdk/internal/openapi"
 )
@@ -437,7 +438,7 @@ func (s *TreasuryService) CreateProposal(ctx context.Context, treasuryID string,
 func (s *TreasuryService) ListProposals(ctx context.Context, treasuryID string, status *string) (*TreasuryProposalList, error) {
 	path := "/v1/treasury/" + treasuryID + "/proposals"
 	if status != nil && *status != "" {
-		path += "?status=" + *status
+		path += "?status=" + url.QueryEscape(*status)
 	}
 	var result TreasuryProposalList
 	err := s.client.doJSON(ctx, "GET", path, nil, &result)
