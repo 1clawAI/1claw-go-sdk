@@ -17,9 +17,9 @@ func (s *AuditService) Query(ctx context.Context, resourceID string, limit int32
 	if limit > 0 {
 		req = req.Limit(limit)
 	}
-	resp, _, err := req.Execute()
+	resp, httpResp, err := req.Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return auditEventsFromAPI(resp), nil
 }

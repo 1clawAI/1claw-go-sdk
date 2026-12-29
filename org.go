@@ -10,9 +10,9 @@ func (s *OrgService) ListMembers(ctx context.Context) (*OrgMemberList, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.OrganizationAPI.ListOrgMembers(authCtx).Execute()
+	resp, httpResp, err := s.client.api.OrganizationAPI.ListOrgMembers(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return orgMemberListFromAPI(resp), nil
 }
@@ -24,11 +24,11 @@ func (s *OrgService) InviteMember(ctx context.Context, req InviteMemberParams) (
 		return nil, err
 	}
 	apiReq := inviteMemberParamsToAPI(req)
-	resp, _, err := s.client.api.OrganizationAPI.InviteMember(authCtx).
+	resp, httpResp, err := s.client.api.OrganizationAPI.InviteMember(authCtx).
 		InviteMemberRequest(apiReq).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return inviteMemberResultFromAPI(resp), nil
 }
@@ -40,11 +40,11 @@ func (s *OrgService) UpdateMemberRole(ctx context.Context, userID string, req Up
 		return nil, err
 	}
 	apiReq := updateMemberRoleParamsToAPI(req)
-	resp, _, err := s.client.api.OrganizationAPI.UpdateMemberRole(authCtx, userID).
+	resp, httpResp, err := s.client.api.OrganizationAPI.UpdateMemberRole(authCtx, userID).
 		UpdateMemberRoleRequest(apiReq).
 		Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	m := orgMemberFromAPI(resp)
 	return &m, nil
@@ -56,6 +56,6 @@ func (s *OrgService) RemoveMember(ctx context.Context, userID string) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.OrganizationAPI.RemoveMember(authCtx, userID).Execute()
-	return wrapAPIError(err)
+	httpResp, err := s.client.api.OrganizationAPI.RemoveMember(authCtx, userID).Execute()
+	return wrapAPIError(err, httpResp)
 }

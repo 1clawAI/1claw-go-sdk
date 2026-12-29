@@ -10,9 +10,9 @@ func (s *ChainsService) List(ctx context.Context) (*ChainList, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.ChainsAPI.ListChains(authCtx).Execute()
+	resp, httpResp, err := s.client.api.ChainsAPI.ListChains(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return chainListFromAPI(resp), nil
 }
@@ -23,9 +23,9 @@ func (s *ChainsService) Get(ctx context.Context, identifier string) (*Chain, err
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.ChainsAPI.GetChain(authCtx, identifier).Execute()
+	resp, httpResp, err := s.client.api.ChainsAPI.GetChain(authCtx, identifier).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	c := chainFromAPI(resp)
 	return &c, nil

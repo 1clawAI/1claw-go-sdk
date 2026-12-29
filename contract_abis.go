@@ -3,6 +3,7 @@ package oneclaw
 import (
 	"context"
 	"fmt"
+	"net/url"
 )
 
 // ContractAbisService manages the org contract ABI registry.
@@ -21,7 +22,7 @@ func (s *ContractAbisService) Create(ctx context.Context, req CreateContractAbiR
 func (s *ContractAbisService) List(ctx context.Context, chain string) (*ContractAbiListResponse, error) {
 	path := "/v1/org/contract-abis"
 	if chain != "" {
-		path = fmt.Sprintf("/v1/org/contract-abis?chain=%s", chain)
+		path = fmt.Sprintf("/v1/org/contract-abis?chain=%s", url.QueryEscape(chain))
 	}
 	var resp ContractAbiListResponse
 	err := s.client.doJSON(ctx, "GET", path, nil, &resp)

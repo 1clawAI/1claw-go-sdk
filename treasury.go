@@ -2,6 +2,7 @@ package oneclaw
 
 import (
 	"context"
+	"net/url"
 
 	"github.com/1clawAI/1claw-go-sdk/internal/openapi"
 )
@@ -29,9 +30,9 @@ func (s *TreasuryService) Create(ctx context.Context, params CreateTreasuryParam
 		}
 		req.SetSigners(signers)
 	}
-	resp, _, err := s.client.api.TreasuryAPI.CreateTreasury(authCtx).CreateTreasuryRequest(*req).Execute()
+	resp, httpResp, err := s.client.api.TreasuryAPI.CreateTreasury(authCtx).CreateTreasuryRequest(*req).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return treasuryFromAPI(resp), nil
 }
@@ -42,9 +43,9 @@ func (s *TreasuryService) List(ctx context.Context) (*TreasuryList, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.TreasuryAPI.ListTreasuries(authCtx).Execute()
+	resp, httpResp, err := s.client.api.TreasuryAPI.ListTreasuries(authCtx).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return treasuryListFromAPI(resp), nil
 }
@@ -55,9 +56,9 @@ func (s *TreasuryService) Get(ctx context.Context, treasuryID string) (*Treasury
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.TreasuryAPI.GetTreasury(authCtx, treasuryID).Execute()
+	resp, httpResp, err := s.client.api.TreasuryAPI.GetTreasury(authCtx, treasuryID).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return treasuryFromAPI(resp), nil
 }
@@ -75,9 +76,9 @@ func (s *TreasuryService) Update(ctx context.Context, treasuryID string, params 
 	if params.Threshold != nil {
 		req.SetThreshold(*params.Threshold)
 	}
-	resp, _, err := s.client.api.TreasuryAPI.UpdateTreasury(authCtx, treasuryID).UpdateTreasuryRequest(*req).Execute()
+	resp, httpResp, err := s.client.api.TreasuryAPI.UpdateTreasury(authCtx, treasuryID).UpdateTreasuryRequest(*req).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return treasuryFromAPI(resp), nil
 }
@@ -88,9 +89,9 @@ func (s *TreasuryService) Delete(ctx context.Context, treasuryID string) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.TreasuryAPI.DeleteTreasury(authCtx, treasuryID).Execute()
+	httpResp, err := s.client.api.TreasuryAPI.DeleteTreasury(authCtx, treasuryID).Execute()
 	if err != nil {
-		return wrapAPIError(err)
+		return wrapAPIError(err, httpResp)
 	}
 	return nil
 }
@@ -102,9 +103,9 @@ func (s *TreasuryService) AddSigner(ctx context.Context, treasuryID string, para
 		return err
 	}
 	req := openapi.NewAddSignerRequest(params.SignerType, params.SignerID, params.SignerAddress)
-	_, err = s.client.api.TreasuryAPI.AddTreasurySigner(authCtx, treasuryID).AddSignerRequest(*req).Execute()
+	httpResp, err := s.client.api.TreasuryAPI.AddTreasurySigner(authCtx, treasuryID).AddSignerRequest(*req).Execute()
 	if err != nil {
-		return wrapAPIError(err)
+		return wrapAPIError(err, httpResp)
 	}
 	return nil
 }
@@ -115,9 +116,9 @@ func (s *TreasuryService) RemoveSigner(ctx context.Context, treasuryID, signerID
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.TreasuryAPI.RemoveTreasurySigner(authCtx, treasuryID, signerID).Execute()
+	httpResp, err := s.client.api.TreasuryAPI.RemoveTreasurySigner(authCtx, treasuryID, signerID).Execute()
 	if err != nil {
-		return wrapAPIError(err)
+		return wrapAPIError(err, httpResp)
 	}
 	return nil
 }
@@ -128,9 +129,9 @@ func (s *TreasuryService) ListAccessRequests(ctx context.Context, treasuryID str
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.TreasuryAPI.ListTreasuryAccessRequests(authCtx, treasuryID).Execute()
+	resp, httpResp, err := s.client.api.TreasuryAPI.ListTreasuryAccessRequests(authCtx, treasuryID).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	return treasuryAccessRequestListFromAPI(resp), nil
 }
@@ -141,9 +142,9 @@ func (s *TreasuryService) RequestAccess(ctx context.Context, treasuryID string) 
 	if err != nil {
 		return nil, err
 	}
-	resp, _, err := s.client.api.TreasuryAPI.RequestTreasuryAccess(authCtx, treasuryID).Execute()
+	resp, httpResp, err := s.client.api.TreasuryAPI.RequestTreasuryAccess(authCtx, treasuryID).Execute()
 	if err != nil {
-		return nil, wrapAPIError(err)
+		return nil, wrapAPIError(err, httpResp)
 	}
 	ar := treasuryAccessRequestFromAPI(resp)
 	return &ar, nil
@@ -155,9 +156,9 @@ func (s *TreasuryService) ApproveAccess(ctx context.Context, treasuryID, request
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.TreasuryAPI.ApproveTreasuryAccess(authCtx, treasuryID, requestID).Execute()
+	httpResp, err := s.client.api.TreasuryAPI.ApproveTreasuryAccess(authCtx, treasuryID, requestID).Execute()
 	if err != nil {
-		return wrapAPIError(err)
+		return wrapAPIError(err, httpResp)
 	}
 	return nil
 }
@@ -168,9 +169,9 @@ func (s *TreasuryService) DenyAccess(ctx context.Context, treasuryID, requestID 
 	if err != nil {
 		return err
 	}
-	_, err = s.client.api.TreasuryAPI.DenyTreasuryAccess(authCtx, treasuryID, requestID).Execute()
+	httpResp, err := s.client.api.TreasuryAPI.DenyTreasuryAccess(authCtx, treasuryID, requestID).Execute()
 	if err != nil {
-		return wrapAPIError(err)
+		return wrapAPIError(err, httpResp)
 	}
 	return nil
 }
@@ -437,7 +438,7 @@ func (s *TreasuryService) CreateProposal(ctx context.Context, treasuryID string,
 func (s *TreasuryService) ListProposals(ctx context.Context, treasuryID string, status *string) (*TreasuryProposalList, error) {
 	path := "/v1/treasury/" + treasuryID + "/proposals"
 	if status != nil && *status != "" {
-		path += "?status=" + *status
+		path += "?status=" + url.QueryEscape(*status)
 	}
 	var result TreasuryProposalList
 	err := s.client.doJSON(ctx, "GET", path, nil, &result)

@@ -3,6 +3,8 @@ package oneclaw
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"strconv"
 )
 
 // PendingApprovalsService manages consensus-based approval workflows.
@@ -20,30 +22,21 @@ func (s *PendingApprovalsService) Submit(ctx context.Context, req SubmitPendingA
 // List returns pending approvals for the org.
 func (s *PendingApprovalsService) List(ctx context.Context, params ListPendingApprovalsParams) (*PendingApprovalListResponse, error) {
 	path := "/v1/pending-approvals"
-	q := ""
+	q := url.Values{}
 	if params.Status != "" {
-		q = fmt.Sprintf("status=%s", params.Status)
+		q.Set("status", params.Status)
 	}
 	if params.AgentID != "" {
-		if q != "" {
-			q += "&"
-		}
-		q += fmt.Sprintf("agent_id=%s", params.AgentID)
+		q.Set("agent_id", params.AgentID)
 	}
 	if params.Limit > 0 {
-		if q != "" {
-			q += "&"
-		}
-		q += fmt.Sprintf("limit=%d", params.Limit)
+		q.Set("limit", strconv.Itoa(params.Limit))
 	}
 	if params.Offset > 0 {
-		if q != "" {
-			q += "&"
-		}
-		q += fmt.Sprintf("offset=%d", params.Offset)
+		q.Set("offset", strconv.Itoa(params.Offset))
 	}
-	if q != "" {
-		path += "?" + q
+	if len(q) > 0 {
+		path += "?" + q.Encode()
 	}
 	var resp PendingApprovalListResponse
 	err := s.client.doJSON(ctx, "GET", path, nil, &resp)
