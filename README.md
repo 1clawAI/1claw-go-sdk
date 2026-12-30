@@ -4,7 +4,7 @@
 
 Go client for the [1Claw](https://1claw.co) Vault API.
 
-Built for backend services and infrastructure code written in Go. You get typed structs for vaults, secrets, agents, policies, treasury, Intents API signing, execution bindings, and billing. Agent API keys exchange for JWTs automatically, same as the TypeScript and Python SDKs.
+Built for backend services and infrastructure code written in Go. You get typed structs for vaults, secrets, agents, policies, treasury, signing keys, execution bindings, and billing. Agent API keys exchange for JWTs automatically, same as the TypeScript and Python SDKs.
 
 Reach for this when your stack is already Go (microservices, operators, CI workers) and you want compile-time types instead of raw HTTP. For AI agent frameworks, use the MCP server or a language-specific integration package.
 
@@ -67,13 +67,13 @@ func main() {
 ## Authentication
 
 ```go
-// API key (auto-exchanges for JWT)
-client, _ := oneclaw.New(oneclaw.WithAPIKey("ocv_..."))
+// User API key (auto-exchanges for JWT)
+client, _ := oneclaw.New(oneclaw.WithAPIKey("1ck_..."))
 
 // Pre-authenticated JWT
 client, _ := oneclaw.New(oneclaw.WithToken("eyJ..."))
 
-// Agent credentials
+// Agent API key: needs the agent ID, or the exchange is refused
 client, _ := oneclaw.New(
     oneclaw.WithAPIKey("ocv_..."),
     oneclaw.WithAgentID("agent-uuid"),
@@ -84,31 +84,30 @@ client, _ := oneclaw.New(
 
 | Service            | Description                                              |
 | ------------------ | -------------------------------------------------------- |
-| `Auth`             | Login, signup, agent tokens, federated tokens            |
+| `Auth`             | Login, API key and agent tokens, human factor auth       |
 | `Vaults`           | Create, list, get, delete vaults                         |
-| `Secrets`          | Store, retrieve, rotate, delete secrets                  |
-| `Agents`           | Manage agents, transactions, signing, delegations        |
+| `Secrets`          | Store, retrieve, list, delete secrets                    |
+| `Agents`           | Manage agents, delegations, on-chain accounts            |
 | `APIKeys`          | Create, list, revoke API keys                            |
 | `Sharing`          | Share secrets via links or with users/agents              |
 | `Access`           | Policy-based access control                              |
 | `Org`              | Organization member management                           |
 | `Chains`           | Blockchain chain registry                                |
-| `Billing`          | Subscription, credits, usage                             |
+| `Billing`          | Subscription and credit balance                          |
 | `Audit`            | Hash-chained audit event log                             |
 | `X402`             | On-chain micropayments                                   |
 | `Treasury`         | Safe multisig treasuries, wallets, delegations             |
-| `Treasury.Wallets` | Multi-chain wallet management: generate, list, get, balance, send, swap, export, rotate, deactivate |
-| `Treasury.Proposals` | Treasury proposals: create, list, get, sign, execute, cancel |
+| `Treasury` (wallets) | Multi-chain wallet management: generate, list, get, balance, send, swap, export, rotate, deactivate |
+| `Treasury` (proposals) | Treasury proposals: create, list, get, sign, execute, cancel |
 | `SigningKeys`      | Multi-chain signing key management (create, list, rotate, deactivate, export) |
 | `Bindings`         | Execution Intents — bindings CRUD, execute, rotate credential, history |
 | `Platform`         | Platform API — build multi-tenant apps on 1Claw          |
 | `Webhooks`         | Register and manage event webhooks                       |
-| `Risk`             | Risk events, verdicts, honeytokens (v0.36+)               |
-| `Approvals`        | Human-in-the-loop approval workflow                      |
+| `PendingApprovals` | Consensus approvals: submit, list, approve, execute      |
 | `Automations`      | Cron-based scheduled tasks for agents                    |
 | `Memory`           | Persistent vector memory — store and search              |
 | `Runtimes`         | Managed runtime environments — deploy, scale, monitor    |
-| `Discovery`        | Agent directory — publish, search, manage listings       |
+| `Discovery`        | Agent directory search, agent cards, task delegation     |
 
 ## Agent Delegation
 
@@ -185,7 +184,7 @@ user, _ := client.Platform.UpsertUser(ctx, oneclaw.UpsertPlatformUserRequest{
 })
 
 // Bootstrap resources from a template
-result, _ := client.Platform.BootstrapUser(ctx, connectionID)
+result, _ := client.Platform.BootstrapUser(ctx, connectionID, nil)
 
 // Browse the public marketplace (no auth required)
 marketplace, _ := client.Platform.Marketplace(ctx)
@@ -197,12 +196,12 @@ stats, _ := client.Platform.GetAppStats(ctx, appID)
 secret, _ := client.Platform.RotateWebhookSecret(ctx, appID)
 
 // Platform expansion (v0.57+)
-challenge, _ := client.Platform.SiweChallenge(ctx, nil)
+challenge, _ := client.Platform.SiweChallenge(ctx, "") // "" = the server's default domain
 conn, _ := client.Platform.GetConnection(ctx, connectionID)
 usage, _ := client.Platform.GetConnectionUsage(ctx, connectionID)
 entitlements, _ := client.Platform.ListEntitlements(ctx, connectionID)
-preview, _ := client.Platform.PreviewTemplate(ctx, appID, templateID, &oneclaw.PreviewTemplateParams{
-    Parameters: map[string]interface{}{"agent_name": "demo"},
+preview, _ := client.Platform.PreviewTemplate(ctx, appID, templateID, map[string]interface{}{
+    "parameters": map[string]interface{}{"agent_name": "demo"},
 })
 
 // Platform control plane (v0.58+)
@@ -242,15 +241,6 @@ _ = client.Platform.DeleteConnectionRuntime(ctx, connectionID, rt.ID)
 The app can change the name, `env_public`, idle timeout, startup command, HTTP exposure, slug, inbound auth, keep warm and persistent volume. The image, source repo and shell settings stay with the end user. Every log read is audited in the end user's org.
 
 **v0.59.4 connection endpoints** (`portfolio`, `pending-approvals` create, connection-scoped `automations`/`memory`, `inspect-content`) are in the OpenAPI spec and TypeScript/Python SDKs; Go client methods are pending — call the REST API directly until the next Go SDK release.
-
-## DPoP (Proof-of-Possession)
-
-```go
-client, _ := oneclaw.New(
-    oneclaw.WithAPIKey("ocv_..."),
-    oneclaw.WithDPoP(true),
-)
-```
 
 ## OAuth Token & Consent Management
 
@@ -332,14 +322,11 @@ _, _ = client.Runtimes.Start(ctx, runtime.ID)
 ## Discovery
 
 ```go
-// Publish to directory
-listing, _ := client.Discovery.Publish(ctx, agentID, oneclaw.PublishParams{
-    Description: "Automated treasury management agent",
-    Tags:        []string{"defi", "treasury"},
-})
+// Search the public directory (query, comma-separated tags)
+results, _ := client.Discovery.Search(ctx, "treasury management", "defi")
 
-// Search
-results, _ := client.Discovery.Search(ctx, "treasury management")
+// Get an agent's public card
+card, _ := client.Discovery.GetAgentCard(ctx, agentID)
 ```
 
 ## Channels
